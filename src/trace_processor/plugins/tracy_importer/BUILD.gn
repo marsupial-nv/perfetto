@@ -49,12 +49,28 @@ source_set("tracy_importer") {
 # Tracy's server code needs C++20, exceptions and RTTI and is not clean under
 # Perfetto's warning flags.
 config("tracy_cflags") {
-  cflags_cc = [
-    "-std=c++20",
-    "-fexceptions",
-    "-frtti",
-  ]
-  cflags = [ "-w" ]
+  if (is_win) {
+    # The flags of clang-cl and of MSVC. Perfetto builds with an MSVC C++
+    # library that has no exceptions (_HAS_EXCEPTIONS=0); Tracy's library is
+    # built with them, and the code that includes its headers must agree.
+    cflags_cc = [
+      "/std:c++20",
+      "/EHsc",
+      "/GR",
+    ]
+    cflags = [
+      "/w",
+      "/U_HAS_EXCEPTIONS",
+      "/D_HAS_EXCEPTIONS=1",
+    ]
+  } else {
+    cflags_cc = [
+      "-std=c++20",
+      "-fexceptions",
+      "-frtti",
+    ]
+    cflags = [ "-w" ]
+  }
   include_dirs = [
                    "$perfetto_tracy_src_dir/server",
                    "$perfetto_tracy_src_dir/public/common",
