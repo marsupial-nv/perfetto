@@ -1153,8 +1153,17 @@ def Main():
       # Decompress the archive.
       if local_path.endswith('.tgz'):
         MkdirRecursive(compressed_target_dir)
-        subprocess.check_call(['tar', '-oxf', local_path],
-                              cwd=compressed_target_dir)
+        if sys.platform == 'win32':
+          # No `tar` of a Windows machine can be relied on here: the one of Git
+          # Bash reads "D:" as a host name, and the one of Windows did not end
+          # on the .tar.xz of clang (Windows Server 2022). The checksum of the
+          # archive was checked above.
+          import tarfile
+          with tarfile.open(local_path) as tf:
+            tf.extractall(compressed_target_dir, filter='fully_trusted')
+        else:
+          subprocess.check_call(['tar', '-oxf', local_path],
+                                cwd=compressed_target_dir)
       elif local_path.endswith('.zip'):
         with zipfile.ZipFile(local_path, 'r') as zf:
           for info in zf.infolist():
